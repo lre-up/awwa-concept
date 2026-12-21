@@ -1562,7 +1562,7 @@ main{isolation:isolate}
 const SETTINGS = {
   product: "Partnership Programs Portal",
   productSub: "Partnership for Safe Water · Partnership for Clean Water",
-  showConfirm: true,     // show the "To confirm" view (H4)
+  showConfirm: false,    // show the "To confirm" view (H4)
   tagsOnLoad: false,     // requirement tags visible on first load
   showEffort: true,      // show the relative-effort mark beside each answer in the requirements map
   showToday: true,       // mark the features that carry over from today's portal with a quiet "In today's portal" badge
@@ -2101,7 +2101,7 @@ const SHOULD = ""; /* must and should are AWWA's wording, not a ranking, so feat
 const CAN = { Y: ["good", "circle", "Yes"], C: ["info", "diamond", "Yes, with conditions"] };
 const canTag = r => { const c = CAN[r.can] || CAN.Y; return `<span class="tag ${c[0]}">${glyph(c[1])}${c[2]}</span>`; };
 const EFFORT = { L: [1, "Low"], M: [2, "Medium"], H: [3, "High"] };
-const effortMark = r => SETTINGS.showEffort && EFFORT[r.effort] ? `<span class="effort e${EFFORT[r.effort][0]}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Relative effort: </span>${EFFORT[r.effort][1]} effort</span>` : "";
+const effortMark = r => SETTINGS.showEffort && EFFORT[r.effort] ? `<span class="effort e${EFFORT[r.effort][0]}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Preliminary relative effort: </span>${EFFORT[r.effort][1]} effort</span>` : "";
 const noteHtml = t => esc(t).replace(/PP-REQ-(\d{3})/g, (m, n) => `<button type="button" class="link" data-act="req-open" data-arg="PP-REQ-${n}">${m}</button>`);
 const SRC = `<span class="badge src">${ic("db")}from NetSuite</span>`;
 const mock = html => `<p class="mock" role="note"><b>Demonstration.</b> ${html}</p>`;
@@ -3686,7 +3686,8 @@ VIEW.H1 = () => {
     <header class="card-h"><h2>Find a requirement</h2><span class="tools"><button type="button" class="btn alt sm" data-act="tags" aria-pressed="${UI.tags}">${ic("tag")}Requirement tags</button></span></header>
     <div class="toolbar" style="margin-bottom:12px">${searchBox("h-q", "Search requirements by ID or words", "UI.f.hq", UI.f.hq, "Search by ID or words, for example 012 or invoice")}
       ${seg("Spheros's answer", "h-pri", [["all", "All"], ["Y", "Yes"], ["C", "Yes, with conditions"]], UI.f.hpri)}
-      ${sel("h-cat", "Category", "UI.f.hcat", [["all", "All categories"], ...cats], UI.f.hcat)}${sel("h-view", "View", "UI.f.hview", [["all", "All views"], ...codes.map(c => [c, c === "Shell" ? "App shell" : `${c} · ${VIEW_BY_CODE[c].label}`])], UI.f.hview)}${sel("h-cov", "Coverage", "UI.f.hcov", [["all", "Any coverage"], ["screen", "On a product screen"], ["noted", "Noted in H2 to H4 only"]], UI.f.hcov)}</div>
+      ${sel("h-cat", "Category", "UI.f.hcat", [["all", "All categories"], ...cats], UI.f.hcat)}${sel("h-view", "View", "UI.f.hview", [["all", "All views"], ...codes.map(c => [c, c === "Shell" ? "App shell" : `${c} · ${VIEW_BY_CODE[c].label}`])], UI.f.hview)}${sel("h-cov", "Coverage", "UI.f.hcov", [["all", "Any coverage"], ["screen", "On a product screen"], ["noted", SETTINGS.showConfirm ? "Noted in H2 to H4 only" : "Noted in H2 and H3 only"]], UI.f.hcov)}</div>
+    ${SETTINGS.showEffort ? `<div id="h1-effort-note" style="margin-bottom:12px">${note("<b>Effort ratings are preliminary.</b> Low, Medium and High compare the requirements with each other. They are not an estimate of hours or cost, and we expect to refine them as we continue discussions.")}</div>` : ""}
     ${table(`${rows.length} of ${REQS.length} requirements. Choose an ID to jump to it in the demo.`, [{ h: "ID and category" }, { h: "Requirement" }, { h: "Can Spheros do it?" }, { h: "Implications for AWWA" }, { h: "Where it lives" }, { h: "Coverage" }], rows.map(r => {
       const places = COVERAGE[r.id] || [], first = places.find(p => isScreen(p.view)) || places[0], screen = places.some(p => isScreen(p.view));
       return [`<button type="button" class="link req-id" data-act="req-show" data-arg="${r.id}" aria-label="${r.id}: show in the demo">${r.id}</button><span class="small" style="display:block;margin-top:2px">${esc(r.category)}</span>`, `${esc(r.text)} <button type="button" class="link" style="font-weight:500" data-act="req-open" data-arg="${r.id}" aria-label="Details for ${r.id}">Details</button>`, `<div class="resp">${canTag(r)}${effortMark(r)}</div>`, r.note ? noteHtml(r.note) : `<span class="small">None</span>`,
@@ -3766,7 +3767,7 @@ DLG.drawer.req = id => {
   const r = REQ[id], places = COVERAGE[id] || [], notes = CONFIRM_BY_REQ()[id] || [], i = REQS.indexOf(r);
   return { title: r.id, sub: r.category, body: `
     <p style="font-size:var(--fs-4);line-height:1.45">${esc(r.text)}</p>
-    <div class="card flat" style="padding:12px 14px"><div class="resp"><b>Can Spheros do it?</b>${canTag(r)}${effortMark(r)}</div><p class="small" style="margin-top:6px">${r.note ? `<b>Implications for AWWA.</b> ${noteHtml(r.note)}` : "No implications for AWWA."}</p></div>
+    <div class="card flat" style="padding:12px 14px"><div class="resp"><b>Can Spheros do it?</b>${canTag(r)}${effortMark(r)}${SETTINGS.showEffort && EFFORT[r.effort] ? `<span class="small" aria-hidden="true">(preliminary)</span>` : ""}</div><p class="small" style="margin-top:6px">${r.note ? `<b>Implications for AWWA.</b> ${noteHtml(r.note)}` : "No implications for AWWA."}</p></div>
     <div><h3 style="font-size:var(--fs-3);margin-bottom:8px">Where it appears in this demo</h3>
       ${places.length ? `<ul class="list">${places.map(p => `<li><span class="li-ic">${ic(isScreen(p.view) ? "eye" : "flag")}</span><div class="li-main"><button type="button" class="link" data-act="req-place" data-arg="${id}" data-arg2="${p.view}:${p.idx}">${esc(viewName(p.view))}</button><span>${esc(p.label)}${isScreen(p.view) ? "" : " · noted in the explainer"}</span></div><span class="badge">${p.view}</span></li>`).join("")}</ul>` : `<p class="small">Not mapped yet.</p>`}</div>
     ${notes.length && SETTINGS.showConfirm ? `<div><h3 style="font-size:var(--fs-3);margin-bottom:8px">To confirm</h3>${notes.map(c => `<div class="card flat" style="padding:12px 14px;margin-bottom:8px"><b>${c.t}</b><p class="small" style="margin-top:4px">${c.b}</p><a href="#/map/confirm" data-close>Open To confirm</a></div>`).join("")}</div>` : ""}`,
